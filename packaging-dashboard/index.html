@@ -429,7 +429,7 @@ async function runAI(type) {
   const out = document.getElementById('aiOutput');
   out.innerHTML = '<span class="ai-loading">AIが分析中です...</span>';
   try {
-    const res = await fetch('/api/claude-proxy', {
+    const res = await fetch('/.netlify/functions/claude-proxy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages: [{ role: 'user', content: AI_PROMPTS[type] }] })
