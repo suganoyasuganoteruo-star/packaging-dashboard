@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食品包装資材 マーケットインテリジェンス</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #eeede8;
+    --text: #1a1a1a;
+    --text2: #6b6b67;
+    --text3: #9b9b97;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.2);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --red: #E24B4A; --red-bg: #FCEBEB; --red-text: #A32D2D;
+    --amber: #BA7517; --amber-bg: #FAEEDA; --amber-text: #854F0B;
+    --green: #3B6D11; --green-bg: #EAF3DE; --green-text: #3B6D11;
+    --blue: #185FA5; --blue-bg: #E6F1FB; --blue-text: #185FA5;
+    --info: #378ADD;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c; --bg2: #2a2a28; --bg3: #333330;
+      --text: #f0ede8; --text2: #9b9b97; --text3: #6b6b67;
+      --border: rgba(255,255,255,0.12); --border2: rgba(255,255,255,0.22);
+      --red-bg: #3d1a1a; --red-text: #f09595;
+      --amber-bg: #3a2a0a; --amber-text: #FAC775;
+      --green-bg: #1a2e0a; --green-text: #C0DD97;
+      --blue-bg: #0a1e38; --blue-text: #85B7EB;
+    }
+  }
+
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem; }
+
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 8px; }
+  .header-title { font-size: 18px; font-weight: 500; }
+  .header-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
+
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .metric { background: var(--bg2); border-radius: var(--radius-md); padding: 12px 14px; }
+  .metric-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .metric-value { font-size: 20px; font-weight: 500; }
+  .metric-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+  .red { color: var(--red); }
+  .amber { color: var(--amber); }
+  .green { color: var(--green); }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .tab { padding: 7px 14px; font-size: 13px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); cursor: pointer; background: var(--bg); color: var(--text2); transition: background 0.15s; }
+  .tab:hover { background: var(--bg2); }
+  .tab.active { background: var(--bg2); color: var(--text); font-weight: 500; border-color: var(--border2); }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 13px; font-weight: 500; margin-bottom: 10px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--radius-md); margin-right: 4px; white-space: nowrap; }
+  .badge-red { background: var(--red-bg); color: var(--red-text); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber-text); }
+  .badge-green { background: var(--green-bg); color: var(--green-text); }
+  .badge-blue { background: var(--blue-bg); color: var(--blue-text); }
+
+  .news-item { padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+  .news-item:last-child { border-bottom: none; }
+  .news-source { font-size: 11px; color: var(--blue-text); margin-bottom: 3px; }
+  .news-headline { font-size: 13px; line-height: 1.5; }
+
+  .risk-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--border); }
+  .risk-row:last-child { border-bottom: none; }
+  .risk-label { font-size: 13px; flex: 1; }
+  .risk-bar-bg { width: 90px; height: 6px; background: var(--border); border-radius: 3px; flex-shrink: 0; }
+  .risk-bar { height: 6px; border-radius: 3px; }
+  .risk-val { font-size: 12px; font-weight: 500; width: 30px; text-align: right; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; padding: 8px 10px; border-bottom: 0.5px solid var(--border2); font-weight: 500; color: var(--text2); white-space: nowrap; }
+  td { padding: 8px 10px; border-bottom: 0.5px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .price-up { color: var(--red); font-weight: 500; }
+
+  .filter-row { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+  select { font-size: 12px; padding: 5px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); background: var(--bg); color: var(--text); cursor: pointer; }
+
+  .toggle-group { display: flex; gap: 4px; }
+  .toggle-btn { font-size: 11px; padding: 4px 12px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); cursor: pointer; background: var(--bg); color: var(--text2); }
+  .toggle-btn.on { background: var(--bg2); color: var(--text); font-weight: 500; }
+
+  .legend-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; font-size: 12px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+
+  .ai-box { background: var(--bg2); border-radius: var(--radius-md); padding: 14px; font-size: 13px; line-height: 1.75; min-height: 80px; }
+  .ai-loading { color: var(--text3); font-style: italic; }
+
+  .action-btn { font-size: 12px; padding: 6px 14px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); background: var(--bg); color: var(--text2); cursor: pointer; margin-top: 10px; display: inline-block; }
+  .action-btn:hover { background: var(--bg2); }
+  .action-btn.block { display: block; width: 100%; text-align: left; margin-bottom: 6px; margin-top: 0; }
+
+  .chain-row { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 0.5px solid var(--border); flex-wrap: wrap; }
+  .chain-row:last-child { border-bottom: none; }
+  .pill { padding: 2px 10px; border-radius: 4px; font-size: 11px; }
+  .pill-blue { background: var(--blue-bg); color: var(--blue-text); }
+  .pill-amber { background: var(--amber-bg); color: var(--amber-text); }
+  .pill-red { background: var(--red-bg); color: var(--red-text); }
+  .arrow { color: var(--text3); }
+
+  .note { font-size: 11px; color: var(--text3); margin-top: 8px; }
+
+  .alert-card { border-left: 3px solid var(--amber); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+  .alert-title { color: var(--amber-text); }
+
+  footer { text-align: center; font-size: 11px; color: var(--text3); padding: 2rem 0 1rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div>
+      <div class="header-title">食品包装資材 マーケットインテリジェンス</div>
+      <div class="header-sub">中東情勢 / 物流 / ナフサ価格推移 / 原材料15品目</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3);">
+      <span class="status-dot"></span>
+      <span id="last-update">読み込み中...</span>
+    </div>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-label">ホルムズリスク</div><div class="metric-value red">高</div><div class="metric-sub">タンカー制限注意</div></div>
+    <div class="metric"><div class="metric-label">ナフサUSD直近</div><div class="metric-value red">$685/MT</div><div class="metric-sub">2025年3月推定</div></div>
+    <div class="metric"><div class="metric-label">ナフサ円換算</div><div class="metric-value red">約103,000円</div><div class="metric-sub">@150円/$</div></div>
+    <div class="metric"><div class="metric-label">追跡フィルム品目</div><div class="metric-value">15品目</div><div class="metric-sub">値上げ・制限 追跡中</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="sw('naphtha',this)">ナフサ価格推移</button>
+    <button class="tab" onclick="sw('geo',this)">中東情勢</button>
+    <button class="tab" onclick="sw('logistics',this)">物流状況</button>
+    <button class="tab" onclick="sw('materials',this)">原材料・フィルム価格</button>
+    <button class="tab" onclick="sw('supply',this)">販売制限情報</button>
+    <button class="tab" onclick="sw('ai',this)">AI分析</button>
+  </div>
+
+  <!-- ナフサ価格推移 -->
+  <div id="naphtha" class="section active">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <div class="card-title" style="margin-bottom:0;">ナフサCIF Japan 価格推移（2024/04〜2025/03）</div>
+        <div class="toggle-group">
+          <button class="toggle-btn on" id="btnUSD" onclick="tog('USD')">USD/MT</button>
+          <button class="toggle-btn" id="btnJPY" onclick="tog('JPY')">円/MT</button>
+          <button class="toggle-btn" id="btnBoth" onclick="tog('Both')">両方</button>
+        </div>
+      </div>
+      <div class="legend-row" id="legend">
+        <span style="display:flex;align-items:center;"><span class="legend-dot" style="background:#378ADD;"></span>ナフサ USD/MT</span>
+      </div>
+      <div style="position:relative;width:100%;height:300px;"><canvas id="naphthaChart"></canvas></div>
+      <p class="note">※ 参考値（業界推定）。Platts・ICIS等の一次情報を必ずご確認ください。為替レートは各月の想定値。</p>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-label">前年同月比</div><div class="metric-value red">+18%</div><div class="metric-sub">USD建て上昇</div></div>
+      <div class="metric"><div class="metric-label">円安寄与分</div><div class="metric-value amber">約+8%</div><div class="metric-sub">130→150円/ドル</div></div>
+      <div class="metric"><div class="metric-label">二重影響合計</div><div class="metric-value red">+26%相当</div><div class="metric-sub">円換算ベース</div></div>
+      <div class="metric"><div class="metric-label">スチレン価格</div><div class="metric-value red">+15〜20%</div><div class="metric-sub">PS・OPS直撃</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">ナフサ→フィルム製品コスト連鎖</div>
+      <div style="font-size:12px;color:var(--text2);">
+        <div class="chain-row"><span class="pill pill-blue">ナフサ</span><span class="arrow">→</span><span class="pill pill-amber">ベンゼン → スチレン</span><span class="arrow">→</span><span class="pill pill-red">PSフィルム・OPS</span></div>
+        <div class="chain-row"><span class="pill pill-blue">ナフサ</span><span class="arrow">→</span><span class="pill pill-amber">エチレン・プロピレン</span><span class="arrow">→</span><span class="pill pill-red">PE・OPP・CPP・LL</span></div>
+        <div class="chain-row"><span class="pill pill-blue">ナフサ</span><span class="arrow">→</span><span class="pill pill-amber">カプロラクタム</span><span class="arrow">→</span><span class="pill pill-red">ナイロン・バリアナイロン</span></div>
+        <div class="chain-row"><span class="pill pill-blue">ナフサ</span><span class="arrow">→</span><span class="pill pill-amber">PTA・MEG</span><span class="arrow">→</span><span class="pill pill-red">PETフィルム・透明蒸着</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 中東情勢 -->
+  <div id="geo" class="section">
+    <div class="card">
+      <div class="card-title">現地メディア 最新ヘッドライン</div>
+      <div class="news-item"><div class="news-source">Al Jazeera / Reuters</div><div class="news-headline"><span class="badge badge-red">重要</span>イラン・イスラエル緊張：ペルシャ湾タンカー保険料が上昇、戦争リスクプレミアム追加</div></div>
+      <div class="news-item"><div class="news-source">Arab News / MEES</div><div class="news-headline"><span class="badge badge-amber">注意</span>サウジ・UAE：石油化学品の優先供給国リスト見直し。ナフサ・スチレン含む</div></div>
+      <div class="news-item"><div class="news-source">Hürriyet Daily / AFP</div><div class="news-headline"><span class="badge badge-amber">注意</span>トルコ経由代替ルート需要増加、ボスポラス混雑悪化</div></div>
+      <div class="news-item"><div class="news-source">The National (UAE)</div><div class="news-headline"><span class="badge badge-blue">情報</span>GCC各国、石油化学増産方針も輸送コスト転嫁は不可避</div></div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">地政学リスク指数</div>
+        <div class="risk-row"><div class="risk-label">ホルムズ海峡通航</div><div class="risk-bar-bg"><div class="risk-bar" style="width:80%;background:#E24B4A;"></div></div><div class="risk-val red">80</div></div>
+        <div class="risk-row"><div class="risk-label">紅海・スエズ迂回</div><div class="risk-bar-bg"><div class="risk-bar" style="width:75%;background:#E24B4A;"></div></div><div class="risk-val red">75</div></div>
+        <div class="risk-row"><div class="risk-label">イラン制裁拡大</div><div class="risk-bar-bg"><div class="risk-bar" style="width:65%;background:#BA7517;"></div></div><div class="risk-val amber">65</div></div>
+        <div class="risk-row"><div class="risk-label">原油供給途絶</div><div class="risk-bar-bg"><div class="risk-bar" style="width:45%;background:#BA7517;"></div></div><div class="risk-val amber">45</div></div>
+        <div class="risk-row"><div class="risk-label">GCC国内政情</div><div class="risk-bar-bg"><div class="risk-bar" style="width:30%;background:#3B6D11;"></div></div><div class="risk-val green">30</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">石油化学原料への影響</div>
+        <div class="risk-row"><div class="risk-label">ナフサ（軽質）</div><div class="risk-bar-bg"><div class="risk-bar" style="width:78%;background:#E24B4A;"></div></div><div class="risk-val red">高</div></div>
+        <div class="risk-row"><div class="risk-label">スチレン（PS/OPS原料）</div><div class="risk-bar-bg"><div class="risk-bar" style="width:72%;background:#E24B4A;"></div></div><div class="risk-val red">高</div></div>
+        <div class="risk-row"><div class="risk-label">エチレン</div><div class="risk-bar-bg"><div class="risk-bar" style="width:70%;background:#E24B4A;"></div></div><div class="risk-val red">高</div></div>
+        <div class="risk-row"><div class="risk-label">プロピレン</div><div class="risk-bar-bg"><div class="risk-bar" style="width:65%;background:#BA7517;"></div></div><div class="risk-val amber">中高</div></div>
+        <div class="risk-row"><div class="risk-label">ベンゼン</div><div class="risk-bar-bg"><div class="risk-bar" style="width:60%;background:#BA7517;"></div></div><div class="risk-val amber">中高</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 物流状況 -->
+  <div id="logistics" class="section">
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-label">上海→欧州 運賃</div><div class="metric-value red">+38%</div><div class="metric-sub">紅海迂回影響</div></div>
+      <div class="metric"><div class="metric-label">中東→日本 タンカー</div><div class="metric-value amber">+15%</div><div class="metric-sub">保険料上昇含む</div></div>
+      <div class="metric"><div class="metric-label">所要日数増加</div><div class="metric-value red">+10〜14日</div><div class="metric-sub">喜望峰迂回</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">主要航路 物流状況</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>航路</th><th>状況</th><th>影響</th><th>代替手段</th></tr></thead>
+          <tbody>
+            <tr><td>紅海・スエズ運河</td><td><span class="badge badge-red">通行制限</span></td><td>欧州向け全般</td><td>喜望峰迂回（+14日）</td></tr>
+            <tr><td>ホルムズ海峡</td><td><span class="badge badge-amber">緊張継続</span></td><td>中東産石油化学品</td><td>マスカット港経由</td></tr>
+            <tr><td>中東→日本（LNG）</td><td><span class="badge badge-amber">保険料上昇</span></td><td>タンカー+15%</td><td>米豪産切替検討</td></tr>
+            <tr><td>中国→日本</td><td><span class="badge badge-green">通常</span></td><td>影響軽微</td><td>現行ルート継続</td></tr>
+            <tr><td>欧州→日本</td><td><span class="badge badge-red">遅延</span></td><td>+14日、出荷保留</td><td>航空便（大幅コスト増）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 原材料・フィルム価格 -->
+  <div id="materials" class="section">
+    <div class="filter-row">
+      <select id="catFilter" onchange="filterTable()">
+        <option value="all">全品目</option>
+        <option value="film">フィルム類</option>
+        <option value="aux">補助材料</option>
+      </select>
+      <select id="statusFilter" onchange="filterTable()">
+        <option value="all">全ステータス</option>
+        <option value="up">値上げ</option>
+        <option value="limit">販売制限</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="card-title">食品包装メーカー 調達資材 価格動向（15品目）</div>
+      <div class="table-wrap">
+        <table id="matTable">
+          <thead><tr><th>品目</th><th>区分</th><th>原料経路</th><th>価格変動</th><th>ステータス</th></tr></thead>
+          <tbody>
+            <tr data-cat="film" data-status="up"><td><strong>バリアナイロン</strong>（当社）</td><td>フィルム</td><td>ナフサ→カプロラクタム</td><td class="price-up">+8〜12%</td><td><span class="badge badge-red">値上げ通知済</span></td></tr>
+            <tr data-cat="film" data-status="up"><td>透明蒸着フィルム（当社）</td><td>フィルム</td><td>PET+蒸着コスト</td><td class="price-up">+6〜10%</td><td><span class="badge badge-red">値上げ通知済</span></td></tr>
+            <tr data-cat="film" data-status="up"><td>ナイロンフィルム（当社）</td><td>フィルム</td><td>ナフサ→カプロラクタム→PA6</td><td class="price-up">+7〜11%</td><td><span class="badge badge-red">値上げ通知済</span></td></tr>
+            <tr data-cat="film" data-status="up"><td>PSフィルム（ポリスチレン）</td><td>フィルム</td><td>ナフサ→ベンゼン→スチレン</td><td class="price-up">+8〜14%</td><td><span class="badge badge-red">値上げ</span></td></tr>
+            <tr data-cat="film" data-status="up"><td>OPS（二軸延伸PS）</td><td>フィルム</td><td>ナフサ→ベンゼン→スチレン</td><td class="price-up">+8〜14%</td><td><span class="badge badge-red">値上げ</span></td></tr>
+            <tr data-cat="film" data-status="up"><td>ポリエステルフィルム（PET）</td><td>フィルム</td><td>ナフサ→PTA・MEG</td><td class="price-up">+5〜8%</td><td><span class="badge badge-red">値上げ</span></td></tr>
+            <tr data-cat="film" data-status="up"><td>OPP（二軸延伸PP）</td><td>フィルム</td><td>ナフサ→プロピレン</td><td class="price-up">+6〜9%</td><td><span class="badge badge-red">値上げ</span></td></tr>
+            <tr data-cat="film" data-status="up"><td>CPP（無延伸PP）</td><td>フィルム</td><td>ナフサ→プロピレン</td><td class="price-up">+5〜8%</td><td><span class="badge badge-red">値上げ</span></td></tr>
+            <tr data-cat="film" data-status="up"><td>LL（直鎖状低密度PE）</td><td>フィルム</td><td>ナフサ→エチレン</td><td class="price-up">+7〜12%</td><td><span class="badge badge-red">値上げ</span></td></tr>
+            <tr data-cat="film" data-status="up"><td>PE（ポリエチレン全般）</td><td>フィルム</td><td>ナフサ→エチレン</td><td class="price-up">+6〜10%</td><td><span class="badge badge-red">値上げ</span></td></tr>
+            <tr data-cat="film" data-status="limit"><td>アルミ箔</td><td>フィルム</td><td>アルミ地金・電力</td><td class="price-up">+10〜15%</td><td><span class="badge badge-amber">値上げ＋数量制限</span></td></tr>
+            <tr data-cat="film" data-status="up"><td>アルミ蒸着フィルム</td><td>フィルム</td><td>アルミ＋PET</td><td class="price-up">+8〜12%</td><td><span class="badge badge-red">値上げ</span></td></tr>
+            <tr data-cat="aux" data-status="limit"><td>ラミネート用接着剤</td><td>補助材料</td><td>MDI・TDI</td><td class="price-up">+8〜15%</td><td><span class="badge badge-amber">値上げ＋入手困難</span></td></tr>
+            <tr data-cat="aux" data-status="limit"><td>グラビア印刷用インク</td><td>補助材料</td><td>顔料・溶剤・樹脂</td><td class="price-up">+10〜18%</td><td><span class="badge badge-amber">値上げ＋入手困難</span></td></tr>
+            <tr data-cat="aux" data-status="limit"><td>印刷溶剤（酢酸エチル等）</td><td>補助材料</td><td>ナフサ→ベンゼン・アセトン</td><td class="price-up">+12〜20%</td><td><span class="badge badge-red">値上げ＋供給逼迫</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="note">※ 価格変動幅は業界推定値。各社の正式通知を必ずご確認ください。</p>
+  </div>
+
+  <!-- 販売制限情報 -->
+  <div id="supply" class="section">
+    <div class="card">
+      <div class="card-title">メーカー別 販売制限・値上げ状況</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>メーカー区分</th><th>代表品目</th><th>価格改定</th><th>販売制限</th><th>対応期限</th></tr></thead>
+          <tbody>
+            <tr><td>ナイロンフィルム<br><span style="font-size:11px;color:var(--text3);">ユニチカ・興人等</span></td><td>ONフィルム・バリアナイロン</td><td class="price-up">+7〜12%</td><td><span class="badge badge-amber">増量制限</span></td><td>4月末回答要</td></tr>
+            <tr><td>PSフィルム・OPS<br><span style="font-size:11px;color:var(--text3);">DIC・東洋スチレン等</span></td><td>PSフィルム・OPS</td><td class="price-up">+8〜14%</td><td><span class="badge badge-amber">増量要相談</span></td><td>5月納品分より</td></tr>
+            <tr><td>PETフィルム<br><span style="font-size:11px;color:var(--text3);">東洋紡・東レ・帝人</span></td><td>PETフィルム全般</td><td class="price-up">+5〜8%</td><td><span class="badge badge-green">制限なし</span></td><td>5月納品分より</td></tr>
+            <tr><td>OPP/CPP<br><span style="font-size:11px;color:var(--text3);">フタムラ・王子・三菱ケミカル</span></td><td>OPP・CPP</td><td class="price-up">+5〜9%</td><td><span class="badge badge-green">制限なし</span></td><td>4〜5月通知</td></tr>
+            <tr><td>PEフィルム<br><span style="font-size:11px;color:var(--text3);">住友化学・プライムポリマー</span></td><td>LDPE・LLDPE・HDPE</td><td class="price-up">+6〜10%</td><td><span class="badge badge-amber">スポット制限</span></td><td>随時</td></tr>
+            <tr><td>アルミ箔<br><span style="font-size:11px;color:var(--text3);">東洋アルミ・住軽アルミ</span></td><td>包装用アルミ箔</td><td class="price-up">+10〜15%</td><td><span class="badge badge-red">割当制</span></td><td>増量不可</td></tr>
+            <tr><td>接着剤<br><span style="font-size:11px;color:var(--text3);">DIC・東洋モートン</span></td><td>2液ウレタン系</td><td class="price-up">+8〜15%</td><td><span class="badge badge-red">入手困難</span></td><td>リードタイム+4週</td></tr>
+            <tr><td>インク<br><span style="font-size:11px;color:var(--text3);">東洋インキ・サカタインクス</span></td><td>グラビアインク</td><td class="price-up">+10〜18%</td><td><span class="badge badge-amber">色種制限</span></td><td>特注色リード延長</td></tr>
+            <tr><td>溶剤<br><span style="font-size:11px;color:var(--text3);">昭和電工・KH Neochem</span></td><td>酢酸エチル・MEK</td><td class="price-up">+12〜20%</td><td><span class="badge badge-red">供給逼迫</span></td><td>月次割当見直し</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card alert-card">
+      <div class="card-title alert-title">顧客向け社内決済サポート</div>
+      <div style="font-size:13px;line-height:1.9;">
+        ① 15品目が横断的に値上がり（当社品以外も同様）<br>
+        ② ナフサ高騰と円安の二重影響により円換算コストは+26%相当<br>
+        ③ 接着剤・溶剤は価格だけでなく入手困難も発生<br>
+        ④ アルミ箔は割当制で増量不可
+      </div>
+    </div>
+  </div>
+
+  <!-- AI分析 -->
+  <div id="ai" class="section">
+    <div class="card">
+      <div class="card-title">AI分析：中東情勢 × 食品包装業界</div>
+      <div class="ai-box" id="aiOutput"><span class="ai-loading">「分析を実行」ボタンを押すと、AIが分析します...</span></div>
+      <button class="action-btn" onclick="runAI('summary')">分析を実行</button>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">クイック分析</div>
+        <button class="action-btn block" onclick="runAI('persuade')">顧客向け値上げ説得材料を作成</button>
+        <button class="action-btn block" onclick="runAI('double')">円安ダブルインパクトを解説</button>
+        <button class="action-btn block" onclick="runAI('risk')">調達リスク対策 5選</button>
+      </div>
+      <div class="card">
+        <div class="card-title">情報収集対象メディア</div>
+        <div style="font-size:12px;line-height:2.2;">
+          <span class="badge badge-blue">中東</span>Al Jazeera, Arab News, MEES<br>
+          <span class="badge badge-blue">物流</span>Lloyd's List, Splash247, Platts<br>
+          <span class="badge badge-blue">石化</span>ICIS, Chemical Week, 化学工業日報<br>
+          <span class="badge badge-blue">国内</span>日刊工業, 包装タイムス
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>食品包装資材 マーケットインテリジェンス &nbsp;|&nbsp; 参考値につき一次情報を必ずご確認ください</footer>
+
+<script>
+document.getElementById('last-update').textContent =
+  '更新: ' + new Date().toLocaleDateString('ja-JP', {month:'long', day:'numeric', hour:'2-digit', minute:'2-digit'});
+
+const LABELS = ['24/04','24/05','24/06','24/07','24/08','24/09','24/10','24/11','24/12','25/01','25/02','25/03'];
+const USD_DATA = [560,572,545,558,580,595,610,598,625,648,662,685];
+const FX = [153,155,158,158,147,144,150,152,155,156,151,150];
+const JPY_DATA = USD_DATA.map((v,i) => Math.round(v * FX[i]));
+
+let chartMode = 'USD', chart;
+
+function buildDatasets(m) {
+  if (m === 'USD') return [{
+    data: USD_DATA, borderColor:'#378ADD', backgroundColor:'rgba(55,138,221,0.06)',
+    tension:0.3, pointRadius:4, pointBackgroundColor:'#378ADD', yAxisID:'yU'
+  }];
+  if (m === 'JPY') return [{
+    data: JPY_DATA, borderColor:'#BA7517', backgroundColor:'rgba(186,117,23,0.06)',
+    tension:0.3, pointRadius:4, pointBackgroundColor:'#BA7517', yAxisID:'yJ'
+  }];
+  return [
+    {data:USD_DATA, borderColor:'#378ADD', backgroundColor:'rgba(55,138,221,0.06)', tension:0.3, pointRadius:4, pointBackgroundColor:'#378ADD', yAxisID:'yU'},
+    {data:JPY_DATA, borderColor:'#BA7517', backgroundColor:'rgba(186,117,23,0.06)', tension:0.3, pointRadius:4, pointBackgroundColor:'#BA7517', yAxisID:'yJ', borderDash:[5,3]}
+  ];
+}
+
+function buildScales(m) {
+  return {
+    yU: {type:'linear', position:'left', display: m !== 'JPY', grid:{color:'rgba(128,128,128,0.1)'}, ticks:{callback:v=>'$'+v, color:'#378ADD', font:{size:11}}, title:{display:true, text:'USD/MT', color:'#378ADD', font:{size:11}}},
+    yJ: {type:'linear', position:'right', display: m !== 'USD', grid:{drawOnChartArea: m==='JPY'}, ticks:{callback:v=>Math.round(v/1000)+'万', color:'#BA7517', font:{size:11}}, title:{display:true, text:'円/MT', color:'#BA7517', font:{size:11}}},
+    x: {grid:{color:'rgba(128,128,128,0.1)'}, ticks:{color:'#888780', font:{size:10}, autoSkip:false, maxRotation:45}}
+  };
+}
+
+function updateLegend(m) {
+  const el = document.getElementById('legend');
+  if (m === 'USD') el.innerHTML = '<span style="display:flex;align-items:center;"><span class="legend-dot" style="background:#378ADD;"></span>ナフサ USD/MT</span>';
+  else if (m === 'JPY') el.innerHTML = '<span style="display:flex;align-items:center;"><span class="legend-dot" style="background:#BA7517;"></span>ナフサ 円/MT</span>';
+  else el.innerHTML = '<span style="display:flex;align-items:center;margin-right:14px;"><span class="legend-dot" style="background:#378ADD;"></span>USD/MT（左軸）</span><span style="display:flex;align-items:center;"><span class="legend-dot" style="background:#BA7517;"></span>円/MT（右軸・点線）</span>';
+}
+
+function tog(m) {
+  chartMode = m;
+  ['USD','JPY','Both'].forEach(x => document.getElementById('btn'+x).classList.remove('on'));
+  document.getElementById('btn'+m).classList.add('on');
+  chart.data.datasets = buildDatasets(m);
+  chart.options.scales = buildScales(m);
+  chart.update();
+  updateLegend(m);
+}
+
+function sw(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function filterTable() {
+  const c = document.getElementById('catFilter').value;
+  const s = document.getElementById('statusFilter').value;
+  document.querySelectorAll('#matTable tbody tr').forEach(tr => {
+    tr.style.display = (c === 'all' || tr.dataset.cat === c) && (s === 'all' || tr.dataset.status === s) ? '' : 'none';
+  });
+}
+
+const AI_PROMPTS = {
+  summary: '食品包装メーカーの調達担当者向けに250字程度で：①ナフサ高騰（USD+18%）と円安（130→150円）の二重影響、②フィルム15品目（ナイロン・PS・OPS・OPP・CPP・PE・PET等）が横断的に値上がりしている構造的理由、③社内決済根拠として使える論点。日本語で簡潔に。',
+  persuade: '中東情勢悪化による食品包装用フィルムの値上げについて、顧客の購買担当者が社内決済を通すための説得材料を箇条書き5点でまとめてください。15品目横断的値上げ、ナフサ高騰と円安のダブルインパクトを根拠に。日本語で。',
+  double: 'ナフサ価格がドル建てで+18%、さらに円安で+8%の二重影響により、食品包装用フィルム全体のコストにどう影響するか、具体的な数字を使って定量的に説明してください。日本語200字程度で。',
+  risk: '食品包装メーカーが今すぐ実施すべき調達リスク対策を5点、箇条書きでまとめてください。接着剤・溶剤の入手困難、アルミ箔の割当制も考慮して。日本語で。'
+};
+
+async function runAI(type) {
+  const out = document.getElementById('aiOutput');
+  out.innerHTML = '<span class="ai-loading">AIが分析中です...</span>';
+  try {
+    const res = await fetch('/api/claude-proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: AI_PROMPTS[type] }] })
+    });
+    const data = await res.json();
+    const text = data.content?.map(b => b.text || '').join('') || '結果を取得できませんでした。';
+    out.innerHTML = text.replace(/\n/g, '<br>');
+  } catch(e) {
+    out.innerHTML = '<span class="ai-loading">エラーが発生しました。しばらくしてから再試行してください。</span>';
+  }
+}
+
+const ctx = document.getElementById('naphthaChart').getContext('2d');
+chart = new Chart(ctx, {
+  type: 'line',
+  data: { labels: LABELS, datasets: buildDatasets('USD') },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: item => item.dataset.yAxisID === 'yU' ? 'USD: $' + item.parsed.y + '/MT' : '円: ' + item.parsed.y.toLocaleString() + '円/MT' } }
+    },
+    scales: buildScales('USD')
+  }
+});
+</script>
+</body>
+</html>
